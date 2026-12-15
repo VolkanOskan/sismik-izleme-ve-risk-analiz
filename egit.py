@@ -13,7 +13,6 @@ from sklearn.utils.class_weight import compute_class_weight
 import tensorflow as tf
 from tensorflow.keras import layers, models
 
-# 1. Veri setini oku
 df = pd.read_csv("seismic-bumps.csv")
 target_col = "class"
 
@@ -23,7 +22,6 @@ y = df[target_col].astype(int).values
 cat_cols = ["seismic", "seismoacoustic", "shift", "hazard"]
 num_cols = [c for c in X_raw.columns if c not in cat_cols]
 
-# 2. Train / Validation / Test ayirimi (veri sizintisini onlemek icin once bol)
 X_train_full, X_test_raw, y_train_full, y_test = train_test_split(
     X_raw, y, test_size=0.20, random_state=42, stratify=y
 )
@@ -31,7 +29,6 @@ X_train_raw, X_val_raw, y_train, y_val = train_test_split(
     X_train_full, y_train_full, test_size=0.20, random_state=42, stratify=y_train_full
 )
 
-# 3. On isleme (sadece egitim verisine fit edilir)
 ohe = OneHotEncoder(handle_unknown="ignore", sparse_output=False)
 X_train_cat = ohe.fit_transform(X_train_raw[cat_cols].astype(str))
 X_val_cat = ohe.transform(X_val_raw[cat_cols].astype(str))
@@ -46,12 +43,10 @@ X_train = np.hstack([X_train_num, X_train_cat])
 X_val = np.hstack([X_val_num, X_val_cat])
 X_test = np.hstack([X_test_num, X_test_cat])
 
-# Dengesiz siniflar icin agirlik hesapla
 classes = np.unique(y_train)
 weights = compute_class_weight(class_weight="balanced", classes=classes, y=y_train)
 class_weight_dict = {int(c): float(w) for c, w in zip(classes, weights)}
 
-# 4. Sifirdan kurulan yapay sinir agi mimarisi (hazir agirlik yok)
 tf.keras.utils.set_random_seed(42)
 model = models.Sequential([
     layers.Input(shape=(X_train.shape[1],)),
@@ -85,7 +80,6 @@ model.fit(
     verbose=1,
 )
 
-# 5. Test seti istatistiksel metrikleri
 y_prob = model.predict(X_test, verbose=0).ravel()
 y_pred = (y_prob >= 0.5).astype(int)
 
@@ -107,7 +101,6 @@ print(
     ),
 )
 
-# 6. Model ve on isleme nesnelerini kaydet
 cat_categories = {col: list(ohe.categories_[i]) for i, col in enumerate(cat_cols)}
 num_defaults = {col: float(X_train_raw[col].median()) for col in num_cols}
 
